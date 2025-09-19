@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🚨 REPORTE 🚨 SERVICIO SOCIAL</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      background: #f0f4f8;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: clamp(1.5rem, 4vw, 2.5rem);
+    }
+
+    form {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      max-width: 700px;
+      margin: auto;
+    }
+
+    input, select {
+      padding: 8px;
+      font-size: 1rem;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    button {
+      grid-column: span 2;
+      padding: 12px;
+      font-size: 1rem;
+      background-color: #007acc;
+      color: white;
+      border: none;
+      cursor: pointer;
+      border-radius: 5px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .actions button,
+    .actions a {
+      background-color: #28a745;
+      padding: 12px 20px;
+      font-size: 1rem;
+      border-radius: 5px;
+      color: white;
+      text-decoration: none;
+      flex: 1 1 200px;
+      text-align: center;
+      border: none;
+      cursor: pointer;
+    }
+
+    .table-container {
+      overflow-x: auto;
+      margin-top: 30px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: center;
+      min-width: 800px;
+    }
+
+    th, td {
+      border: 1px solid #ccc;
+      padding: 10px;
+      font-size: 0.9rem;
+    }
+
+    @media (max-width: 600px) {
+      form {
+        grid-template-columns: 1fr;
+      }
+
+      button {
+        grid-column: span 1;
+      }
+
+      th, td {
+        font-size: 0.8rem;
+        padding: 8px;
+      }
+    }
+
+    @media print {
+      form,
+      .actions,
+      h1 {
+        display: none;
+      }
+
+      .table-container {
+        margin-top: 0;
+      }
+
+      table {
+        width: 100%;
+        font-size: 12pt;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>🚨 REPORTE 🚨<br>SERVICIO SOCIAL</h1>
+  <form id="dataForm">
+    <input type="date" name="fecha" required />
+
+    <select name="servicio" id="servicioSelect" required>
+      <option value="">Seleccione un servicio</option>
+      <option value="Triaje de cirugía y Hospit">Triaje de cirugía y Hospit</option>
+      <option value="Emergencia Pediátrica">Emergencia Pediátrica</option>
+      <option value="Pediatría Piso">Pediatría Piso</option>
+      <option value="Triaje de Medicina">Triaje de Medicina</option>
+      <option value="Triaje de Traumatología">Triaje de Traumatología</option>
+      <option value="Medicina Piso">Medicina Piso</option>
+      <option value="Cirugía Piso">Cirugía Piso</option>
+      <option value="UCI">UCI</option>
+      <option value="Otro">Otro</option>
+    </select>
+    <input type="text" id="servicioOtro" name="servicioOtro" placeholder="Escriba el servicio" style="display:none;" />
+
+    <input type="text" name="habitacion" placeholder="Habitación" required />
+    <input type="text" name="cama" placeholder="Cama" required />
+    <input type="text" name="nombre" placeholder="Nombre" required />
+    <input type="text" name="cedula" placeholder="Cédula" required />
+    <input type="number" name="edad" placeholder="Edad" required />
+    <input type="text" name="direccion" placeholder="Dirección" required />
+    <input type="date" name="fechaIngreso" required />
+    <input type="text" name="idx" placeholder="IDX" required />
+    <input type="text" name="tratamiento" placeholder="Tratamiento" required />
+    <input type="text" name="observacion" placeholder="Observación" /> <!-- ✅ NUEVO -->
+    <button type="submit">Agregar a la Tabla</button>
+  </form>
+
+  <div class="actions">
+    <button onclick="imprimirPDF()">🖨️ Imprimir PDF</button>
+    <a id="whatsappLink" target="_blank">📲 Compartir por WhatsApp</a>
+    <button onclick="copiarMensaje()">📋 Copiar al Portapapeles</button>
+  </div>
+
+  <div class="table-container">
+    <table id="dataTable">
+      <thead>
+        <tr>
+          <th>Fecha</th>
+          <th>Servicio</th>
+          <th>Habitación</th>
+          <th>Cama</th>
+          <th>Nombre</th>
+          <th>Cédula</th>
+          <th>Edad</th>
+          <th>Dirección</th>
+          <th>Fecha Ingreso</th>
+          <th>IDX</th>
+          <th>Tratamiento</th>
+          <th>Observación</th> <!-- ✅ NUEVO -->
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <script>
+    const form = document.getElementById('dataForm');
+    const tableBody = document.querySelector('#dataTable tbody');
+    const whatsappLink = document.getElementById('whatsappLink');
+    const servicioSelect = document.getElementById('servicioSelect');
+    const servicioOtro = document.getElementById('servicioOtro');
+
+    servicioSelect.addEventListener('change', () => {
+      servicioOtro.style.display = servicioSelect.value === 'Otro' ? 'block' : 'none';
+      servicioOtro.required = servicioSelect.value === 'Otro';
+    });
+
+    function formatearFecha(fechaISO) {
+      if (!fechaISO) return "";
+      const [año, mes, día] = fechaISO.split("-");
+      return `${día}/${mes}/${año}`;
+    }
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+
+      const formData = new FormData(form);
+      const servicioFinal = servicioSelect.value === 'Otro'
+        ? formData.get('servicioOtro')
+        : servicioSelect.value;
+
+      const values = [
+        formatearFecha(formData.get('fecha')),
+        servicioFinal,
+        formData.get('habitacion'),
+        formData.get('cama'),
+        formData.get('nombre'),
+        formData.get('cedula'),
+        formData.get('edad'),
+        formData.get('direccion'),
+        formatearFecha(formData.get('fechaIngreso')),
+        formData.get('idx'),
+        formData.get('tratamiento'),
+        formData.get('observacion') // ✅ NUEVO
+      ];
+
+      const row = document.createElement('tr');
+      values.forEach(value => {
+        const td = document.createElement('td');
+        td.textContent = value;
+        row.appendChild(td);
+      });
+
+      tableBody.appendChild(row);
+      form.reset();
+      servicioOtro.style.display = 'none';
+      servicioOtro.required = false;
+
+      actualizarWhatsApp();
+    });
+
+    function imprimirPDF() {
+      window.print();
+    }
+
+    function generarMensaje() {
+      const rows = Array.from(tableBody.querySelectorAll('tr'));
+      let mensaje = "🚨 REPORTE 🚨\nSERVICIO SOCIAL\n\n";
+
+      const etiquetas = [
+        "Fecha", "Servicio", "Habitación", "Cama", "Nombre",
+        "Cédula", "Edad", "Dirección", "Fecha Ingreso", "IDX", "Tratamiento", "Observación"
+      ];
+
+      rows.forEach(row => {
+        const datos = Array.from(row.querySelectorAll('td')).map(td => td.textContent);
+        datos.forEach((dato, index) => {
+          mensaje += `${etiquetas[index]}: ${dato}\n`;
+        });
+        mensaje += `\n`;
+      });
+
+      return mensaje;
+    }
+
+    function actualizarWhatsApp() {
+      const mensaje = generarMensaje();
+      const url = `https://wa.me/?text=${encodeURIComponent(mensaje)}`;
+      whatsappLink.href = url;
+    }
+
+    function copiarMensaje() {
+      const mensaje = generarMensaje();
+      navigator.clipboard.writeText(mensaje)
+        .then(() => alert("Mensaje copiado al portapapeles"))
+        .catch(() => alert("Error al copiar el mensaje"));
+    }
+  </script>
+</body>
+</html>
